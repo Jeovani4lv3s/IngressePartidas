@@ -1,0 +1,32 @@
+# Node.js
+node_modules/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
+# Credenciais e chaves privadas
+*.pem
+*.key
+
+# Arquivos temporários
+*.swp
+
+# Dados locais da aplicação
+backend/uploads/
+backend/data/
+
+# Documentação e materiais de apoio
+especificacao.txt
+Apresentacao/
+Guia-Apresentacao-Video.pdf
+Servicos-AWS-Implementacao.pdf
+Roteiro-Video-5min.pdf
