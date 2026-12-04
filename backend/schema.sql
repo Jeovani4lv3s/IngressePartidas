@@ -43,7 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);
 CREATE INDEX IF NOT EXISTS idx_events_available ON events(available);
 CREATE INDEX IF NOT EXISTS idx_orders_event_id ON orders(event_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email);
--- Setores de cada jogo (Arquibancada Norte/Sul, Cadeira Central, Camarote): preço e estoque próprios.
+-- Setores de cada jogo (Arquibancada Central, Premium, Arquibancada Norte e Arquibancada Sul): preço e estoque próprios.
 CREATE TABLE IF NOT EXISTS sectors (
     id VARCHAR(150) PRIMARY KEY,
     event_id VARCHAR(100) NOT NULL REFERENCES events(id) ON DELETE CASCADE,

@@ -439,10 +439,10 @@ function summaryHtml(withBuyer) {
 /* ---------- Etapa 2: mapa do estádio, setor e quantidade ---------- */
 // Posição de cada setor no desenho do estádio (viewBox 400 x 260)
 const MAP_LAYOUT = {
-  norte: { x: 92, y: 12, w: 216, h: 48, label: 'Norte' },
-  sul: { x: 92, y: 200, w: 216, h: 48, label: 'Sul' },
-  central: { x: 18, y: 66, w: 80, h: 128, label: 'Central' },
-  camarote: { x: 302, y: 92, w: 80, h: 76, label: 'Camarote' }
+  norte: { x: 92, y: 12, w: 216, h: 48, label: 'Central' },
+  sul: { x: 302, y: 66, w: 80, h: 128, label: 'Sul' },
+  central: { x: 18, y: 66, w: 80, h: 128, label: 'Norte' },
+  camarote: { x: 92, y: 200, w: 216, h: 48, label: 'Premium' }
 };
 
 function sectorClass(s) {

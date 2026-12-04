@@ -1,11 +1,12 @@
 // Modelo padrão de setores de um estádio. Ao cadastrar um jogo o admin informa o preço base
 // (arquibancada) e a capacidade total; os setores são gerados por esta tabela e podem ser
 // ajustados depois, um a um, na edição do jogo.
+// Os códigos identificam as áreas originais e mantêm os IDs de setor já usados em reservas.
 const SECTOR_TEMPLATE = [
-  { code: 'norte', name: 'Arquibancada Norte', priceFactor: 1, share: 0.35 },
+  { code: 'norte', name: 'Arquibancada Central', priceFactor: 1, share: 0.35 },
   { code: 'sul', name: 'Arquibancada Sul', priceFactor: 1, share: 0.35 },
-  { code: 'central', name: 'Cadeira Central', priceFactor: 1.75, share: 0.22 },
-  { code: 'camarote', name: 'Camarote', priceFactor: 3.5, share: 0.08 }
+  { code: 'central', name: 'Arquibancada Norte', priceFactor: 1.75, share: 0.22 },
+  { code: 'camarote', name: 'Premium', priceFactor: 3.5, share: 0.08 }
 ];
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -20,7 +21,7 @@ function buildSectors(eventId, basePrice, capacity) {
     price: round2(Number(basePrice) * t.priceFactor),
     capacity: Math.floor(total * t.share)
   }));
-  // O que sobrar do arredondamento vai para a Arquibancada Norte
+  // O que sobrar do arredondamento vai para a Arquibancada Central
   sectors[0].capacity += total - sectors.reduce((sum, s) => sum + s.capacity, 0);
   return sectors.map((s) => ({ ...s, available: s.capacity }));
 }
