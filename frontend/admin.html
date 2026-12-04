@@ -85,12 +85,12 @@
           <div class="field"><label for="f-price">Preço base (R$) — arquibancada</label><input id="f-price" type="number" min="0.01" step="0.01" /></div>
           <div class="field"><label for="f-available">Capacidade total do estádio</label><input id="f-available" type="number" min="0" step="1" /></div>
         </div>
-        <small id="create-stock-hint" style="color:var(--muted);display:block;margin:-6px 0 12px">Os setores são criados automaticamente: Norte e Sul (preço base), Cadeira Central (1,75×) e Camarote (3,5×). Ajuste depois, um a um, na edição.</small>
+        <small id="create-stock-hint" style="color:var(--muted);display:block;margin:-6px 0 12px">Os setores são criados automaticamente: Arquibancada Central e Arquibancada Sul (preço base), Arquibancada Norte (1,75×) e Premium (3,5×). Ajuste depois, um a um, na edição.</small>
         <div class="field hidden" id="edit-sectors">
           <label>Setores (preço e ingressos restantes)</label>
           <table class="sectors-edit"><thead><tr><th>Setor</th><th>Preço (R$)</th><th>Restantes</th></tr></thead><tbody id="f-sectors"></tbody></table>
         </div>
-        <div class="field"><label for="f-category">Categoria exibida na vitrine</label><input id="f-category" placeholder="Arquibancada, Cadeira, Camarote..." /></div>
+        <div class="field"><label for="f-category">Categoria exibida na vitrine</label><input id="f-category" placeholder="Arquibancada, Premium..." /></div>
         <div class="field"><label for="f-description">Descrição</label><textarea id="f-description" rows="2"></textarea></div>
         <div class="field"><label for="f-banner">Banner do jogo (imagem)</label><input id="f-banner" type="file" accept="image/*" />
           <small style="color:var(--muted)">Acompanhe a prévia e o processamento do banner na lista de jogos após salvar.</small></div>

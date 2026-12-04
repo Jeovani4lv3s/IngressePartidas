@@ -200,10 +200,11 @@ async function purchaseReservation({ reservationId, customerName, customerEmail 
       : { success: false, code: 409, reason: 'Esta reserva já foi usada ou cancelada.' };
   }
   const event = store.events.find((e) => e.id === r.eventId);
+  const sector = event?.sectors?.find((s) => s.id === r.sectorId);
   const order = buildOrder({
     eventId: r.eventId,
     eventName: event ? `${event.teamHome} x ${event.teamAway}` : 'Jogo',
-    sector: { id: r.sectorId, name: r.sectorName, price: r.unitPrice },
+    sector: { id: r.sectorId, name: sector?.name ?? r.sectorName, price: r.unitPrice },
     quantity: r.quantity,
     customerName,
     customerEmail

@@ -181,7 +181,7 @@ test('Compras concorrentes nunca vendem mais do que o estoque e geram pedidos di
   assert.equal(ok.length, stock);
   assert.equal(results.filter((r) => r.status === 409).length, 12 - stock);
   assert.equal(new Set(ok.map((r) => r.body.order.id)).size, stock, 'ids de pedido devem ser únicos');
-  assert.ok(ok.every((r) => r.body.order.sectorName === 'Arquibancada Norte'));
+  assert.ok(ok.every((r) => r.body.order.sectorName === 'Arquibancada Central'));
 
   const after = await fetchJson(`/events/${eventId}`);
   assert.equal(after.body.sectors.find((x) => x.code === 'norte').available, 0);
@@ -338,11 +338,15 @@ test('GET /orders/mine mostra só os ingressos do próprio usuário', async () =
 test('GET /events/:id traz os setores com preço e estoque próprios', async () => {
   const res = await fetchJson('/events/match-1');
   assert.equal(res.status, 200);
-  const codes = res.body.sectors.map((x) => x.code);
-  assert.deepEqual(codes, ['norte', 'sul', 'central', 'camarote']);
-  const camarote = res.body.sectors.find((x) => x.code === 'camarote');
-  const norte = res.body.sectors.find((x) => x.code === 'norte');
-  assert.ok(camarote.price > norte.price, 'camarote é mais caro que a arquibancada');
+  assert.deepEqual(res.body.sectors.map(({ code, name }) => [code, name]), [
+    ['norte', 'Arquibancada Central'],
+    ['sul', 'Arquibancada Sul'],
+    ['central', 'Arquibancada Norte'],
+    ['camarote', 'Premium']
+  ]);
+  const central = res.body.sectors.find((x) => x.code === 'norte');
+  const premium = res.body.sectors.find((x) => x.code === 'camarote');
+  assert.ok(premium.price > central.price, 'Premium mantém a faixa de preço do antigo Camarote');
   assert.equal(res.body.price, Math.min(...res.body.sectors.map((x) => x.price)));
 });
 
@@ -404,7 +408,7 @@ test('Reserva temporária separa o estoque e a confirmação vira pedido', async
     method: 'POST', headers: authJson(token), body: JSON.stringify({ reservationId: resv2.body.reservation.id })
   });
   assert.equal(buy.status, 201);
-  assert.equal(buy.body.order.sectorName, 'Cadeira Central');
+  assert.equal(buy.body.order.sectorName, 'Arquibancada Norte');
   assert.equal(buy.body.order.quantity, 1);
   assert.equal(await sectorAvailable(ev.id, 'central'), central.available - 1, 'confirmar não baixa o estoque de novo');
 

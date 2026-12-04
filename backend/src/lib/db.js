@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { Pool } = require('pg');
 const { SCHEMA_FILE } = require('../config');
 const { seedEvents } = require('./seedEvents');
-const { buildSectors } = require('./sectorTemplate');
+const { buildSectors, SECTOR_TEMPLATE } = require('./sectorTemplate');
 
 // O RDS PostgreSQL 16 exige SSL por padrão (rds.force_ssl=1).
 function getPgSsl() {
@@ -60,6 +60,13 @@ async function ensureRelationalSchema() {
   try {
     await client.query('SELECT pg_advisory_lock(727274)');
     await client.query(ddl);
+    await client.query(
+      `UPDATE sectors AS sector
+       SET name = template.name
+       FROM unnest($1::text[], $2::text[]) AS template(code, name)
+       WHERE sector.code = template.code AND sector.name IS DISTINCT FROM template.name`,
+      [SECTOR_TEMPLATE.map(({ code }) => code), SECTOR_TEMPLATE.map(({ name }) => name)]
+    );
 
     // Semeia os jogos iniciais quando o banco está vazio
     const count = await client.query('SELECT COUNT(*)::int AS n FROM events');

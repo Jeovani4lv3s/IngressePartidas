@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DATA_DIR, DATA_FILE, QUEUE_FILE, UPLOADS_DIR } = require('../config');
 const { seedEvents } = require('./seedEvents');
-const { buildSectors } = require('./sectorTemplate');
+const { buildSectors, SECTOR_TEMPLATE } = require('./sectorTemplate');
+
+const sectorNames = new Map(SECTOR_TEMPLATE.map(({ code, name }) => [code, name]));
 
 function ensureDirectories() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -37,6 +39,11 @@ function loadStore() {
     store.orders = store.orders || [];
     store.events = store.events || [];
     store.reservations = store.reservations || [];
+    for (const event of store.events) {
+      for (const sector of event.sectors || []) {
+        sector.name = sectorNames.get(sector.code) ?? sector.name;
+      }
+    }
     return store;
   } catch (error) {
     return { users: [], orders: [], events: [], reservations: [] };
