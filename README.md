@@ -1,222 +1,127 @@
-# Loja de Ingressos para Jogos de Futebol - AWS Cloud
+# Loja Arena Castelão
 
-Projeto final (Opção 1) da disciplina **Desenvolvimento de Software para Nuvem (UFC)**, baseado no Trabalho Prático 1.  
-**Professores:** Dr. Paulo A. L. Rego e Dr. Fernando Antonio Mota Trinta  
+Projeto final da disciplina **Desenvolvimento de Aplicações Distribuídas (UFC)**, na **Opção 1** do enunciado. A Loja Arena Castelão é uma aplicação web para divulgar partidas de futebol cearense e demonstrar a reserva e a emissão de ingressos digitais. O projeto usa a AWS para executar a aplicação, persistir dados e processar tarefas em segundo plano.
 
----
+## Parte 1 — Descrição da aplicação
 
-## 🎯 Visão Geral
+A loja atende **torcedores** que querem consultar partidas e reservar ingressos e **administradores** que gerenciam jogos, setores e pedidos. A vitrine permite filtrar partidas por estádio, consultar preços e disponibilidade e escolher um setor no mapa interativo.
 
-Plataforma de alta disponibilidade e elasticidade na nuvem AWS para venda de ingressos de jogos de futebol, implementando controle atômico de concorrência e processamento assíncrono de banners.
+- **Reserva e confirmação.** Após entrar na conta, o torcedor escolhe a quantidade de ingressos e tem dez minutos, por padrão, para confirmar o pedido. O estoque é reservado na hora e volta a ficar disponível em caso de cancelamento ou expiração. A compra é demonstrativa, sem cobrança.
+- **Emissão de ingressos.** A confirmação dispara a geração de um PDF com QR code assinado. O titular acompanha o pedido e baixa o arquivo em **Meus ingressos**. Na AWS, o e-mail com o link do ingresso é enviado pelo SNS após o cliente confirmar a assinatura de e-mail.
+- **Administração.** O painel permite cadastrar, editar e remover partidas, ajustar os preços e a disponibilidade de cada setor, enviar banners e consultar pedidos. A miniatura do banner é gerada em segundo plano.
 
-### Funcionalidades
-
-- **Setores com preço próprio** (Arquibancada Norte e Sul, Cadeira Central, Camarote) escolhidos num **mapa clicável do estádio**.
-- **Reserva temporária de 10 minutos** no checkout: os ingressos saem do estoque ao reservar e voltam sozinhos se a compra não for confirmada (cronômetro na tela).
-- **Ingresso em PDF com QR code assinado**, gerado em segundo plano e guardado de forma privada no S3 (download por link temporário).
-- **E-mail de confirmação** com o link do ingresso, enviado via **Amazon SNS** (o SES é bloqueado no AWS Academy).
-- **Meus ingressos**: cada torcedor vê só as próprias compras e baixa os PDFs.
-- **Painel admin** (acesso apenas pelo endereço `/admin.html`): CRUD de jogos e setores e consulta de pedidos.
-- **Monitoramento de elasticidade**: dashboard do CloudWatch com CPU, instâncias, requisições, filas e métricas do RDS.
-
----
-
-## 🏛️ Arquitetura na Nuvem AWS
-
-O Terraform declara a infraestrutura do Trabalho Prático 1 e a função serverless do projeto final.
+### Arquitetura na AWS
 
 ```mermaid
-flowchart TD
-    User["🌐 Torcedor / Cliente (Navegador)"] --> ALB["⚖️ Application Load Balancer (ALB)\nPorta 80"]
+flowchart LR
+    Browser["Navegador"] --> ALB["Application Load Balancer"]
 
-    subgraph ASG ["Auto Scaling Group (EC2 t3.micro | Min: 1, Max: 3)"]
-        EC2_1["💻 Instância EC2 1\n(API Express + Worker SQS)"]
-        EC2_2["💻 Instância EC2 2\n(Escala horizontal automática)"]
+    subgraph ASG["Auto Scaling Group · 1 a 3 instâncias EC2"]
+        API["Aplicação web e API Express"]
+        Worker["Worker Node.js"]
     end
 
-    ALB -->|Encaminha tráfego| EC2_1
-    ALB -.->|Distribui carga| EC2_2
-
-    CW["📈 Amazon CloudWatch\nAlarme CPU > 70% (1 min) -> +1\nAlarme CPU < 25% (1 min) -> -1"] -.->|Dispara Políticas| ASG
-
-    subgraph Services ["Serviços AWS Obrigatórios (Parte 1)"]
-        RDS[("🐘 Amazon RDS\nPostgreSQL\n(Eventos e Pedidos)")]
-        S3[("🪣 Amazon S3\nBucket de Banners\n(Raw e Processados)")]
-        SQS["📬 Amazon SQS\nFila de banners"]
-        Lambda["AWS Lambda\nRedimensionamento de banners"]
-        SNS["📢 Amazon SNS\nTópico de Notificações"]
-    end
-
-    EC2_1 --> RDS
-    EC2_1 --> S3
-    EC2_1 -->|Banner: publica tarefa| SNS
-    SNS -->|Assinatura| SQS
-    SQS --> Lambda
-    Lambda -->|Original e miniatura| S3
+    ALB --> API
+    API --> RDS[("Amazon RDS · PostgreSQL privado")]
+    API -->|Grava o banner original| S3[("Amazon S3 · banners, miniaturas e PDFs")]
+    API --> BannerTopic["SNS · tarefas de banner"]
+    BannerTopic --> BannerQueue["SQS · banners"]
+    BannerQueue --> Lambda["AWS Lambda · redimensionamento"]
+    Lambda -->|Lê o original e grava a miniatura| S3
     Lambda -->|Atualiza o jogo| RDS
-    EC2_1 -->|PEDIDO_CONFIRMADO| SNSO["📢 SNS order-events"]
-    SNSO -->|fan-out| QT["📬 SQS: PDF do ingresso"]
-    SNSO -->|fan-out| QN["📬 SQS: e-mail"]
-    QN -.->|Worker publica| SNSE["✉️ SNS e-mail do cliente"]
+
+    API --> OrderTopic["SNS · pedidos confirmados"]
+    OrderTopic --> TicketQueue["SQS · PDFs"]
+    OrderTopic --> EmailQueue["SQS · notificações"]
+    TicketQueue --> Worker
+    EmailQueue --> Worker
+    Worker -->|Grava os PDFs| S3
+    Worker -->|Atualiza pedidos e libera reservas| RDS
+    Worker --> EmailTopic["SNS · e-mail ao torcedor"]
 ```
 
----
+## Parte 2 — Implementação e requisitos do enunciado
 
-## 📋 Conformidade com os Requisitos do Trabalho
+| Requisito da Opção 1 | Implementação no projeto |
+| --- | --- |
+| **Aplicação e SGBD em ambientes separados** | A **EC2** executa a aplicação web, a API Express e o worker como serviços `systemd`. O **Amazon RDS para PostgreSQL** substitui a VM do SGBD, conforme permitido no enunciado, e guarda jogos, setores, usuários, reservas e pedidos. As instâncias da aplicação compartilham o mesmo banco privado, com atualização transacional do estoque. [Terraform da infraestrutura](infra/main.tf) · [Esquema SQL](backend/schema.sql) |
+| **Armazenamento de arquivos estáticos via SDK** | A aplicação usa o **AWS SDK para JavaScript v3** para acessar o **Amazon S3**. O bucket armazena os banners originais em `banners/raw/` e as miniaturas em `banners/processed/`. Os PDFs ficam no prefixo privado `tickets/`, com download por URL temporária. [Código de armazenamento](backend/src/lib/storage.js) |
+| **Serviço serverless para uma tarefa da aplicação** | A **AWS Lambda** é acionada pela fila SQS de banners. Ela lê o original no S3, gera uma miniatura JPEG de **400 × 260 px** com Sharp, grava o resultado no bucket e atualiza o jogo no RDS. [Código da função](backend/banner-lambda.js) · [Configuração da função](infra/banner-lambda.tf) |
 
-| Requisito do Trabalho | Serviço AWS Utilizado | Como foi implementado |
-| :--- | :--- | :--- |
-| **1. Execução na EC2** | Amazon EC2 | Aplicação Node.js rodando em instâncias EC2 (`t3.micro`) configuradas via `systemd` e `user_data`. |
-| **2. Banco Relacional** | Amazon RDS (PostgreSQL) | Fonte única de verdade para eventos, pedidos **e usuários** (compartilhados por todas as instâncias do ASG). Compra com `UPDATE ... WHERE available >= n` transacional: nunca vende mais que o estoque. Se o RDS falhar a API retorna erro (sem fallback para arquivo local). |
-| **3. Arquivo Binário** | Amazon S3 | Armazenamento dos banners (`banners/raw/`) e thumbnails (`banners/processed/`). Só aceita imagens (JPEG/PNG/WEBP/GIF); leitura pública via bucket policy (sem ACL). O Terraform cria o bucket. |
-| **4. Desacoplamento assíncrono** | Amazon SNS / SQS | A API publica tarefas de banners e pedidos. Na AWS, a Lambda consome a fila de banners. O worker da EC2 consome as filas de PDF e de notificações e libera reservas vencidas. |
-| **Serviço serverless do projeto final** | AWS Lambda | Gera JPEG de 400 × 260 com `sharp`, grava no S3 via SDK e atualiza o jogo no RDS. Repetições usam a mesma chave S3 e mensagens atrasadas só podem finalizar o banner que ainda está pendente no jogo. |
-| **Parte 2: Elasticidade Horizontal** | ALB + Auto Scaling Group + CloudWatch | Balanceador de carga à frente de 1 a 3 instâncias com regras de escalabilidade por CPU (>70% escala +1, <25% escala -1 por mais de 1 minuto). **Dashboard do CloudWatch** com CPU, instâncias, requisições, filas e métricas do RDS. |
+O **Application Load Balancer** encaminha as requisições às instâncias saudáveis. O grupo de **EC2 Auto Scaling** começa com uma instância e pode chegar a três. Alarmes do **CloudWatch** aumentam a capacidade quando a CPU média ultrapassa 70% ou reduzem quando fica abaixo de 25%, com avaliação em períodos de um minuto. O CloudWatch também reúne os logs da Lambda e as métricas do balanceador, das filas e do RDS.
 
----
+O **SNS** distribui o evento `PEDIDO_CONFIRMADO` para duas filas **SQS**, uma de PDFs e outra de notificações. O worker consome as duas filas e libera reservas vencidas. Na AWS, a fila de banners tem a Lambda como consumidora. Tarefas que falham repetidamente podem seguir para uma fila de mensagens não processadas (DLQ).
 
-## 📂 Estrutura do Repositório
+### Tecnologias e estrutura
 
-```text
-├── backend/
-│   ├── server.js            # Ponto de entrada: sobe o Express (src/app.js) e inicializa RDS
-│   ├── worker.js            # PDFs, notificações, reservas vencidas e banners no modo local
-│   ├── banner-lambda.js     # Handler da Lambda acionado pelo SQS na AWS
-│   ├── schema.sql           # Esquema relacional (RDS PostgreSQL) - fonte única
-│   ├── test-api.test.js     # Testes automatizados da API e do Worker (Node test runner)
-│   ├── package.json         # Dependências (Express, pg, sharp, AWS SDK v3)
-│   └── src/                 # Arquitetura MVC, um módulo (pasta) por CRUD
-│       ├── app.js           # Monta o Express: middlewares + rotas de cada módulo
-│       ├── bootstrap.js     # Inicialização (schema do RDS)
-│       ├── config/          # Variáveis de ambiente e caminhos
-│       ├── lib/             # Infra compartilhada: db (RDS), storage (S3), queue (SNS/SQS), localStore (dev)
-│       ├── middlewares/     # auth (JWT/admin), upload (multer), errorHandler
-│       └── modules/
-│           ├── events/      # CRUD de jogos: model, controller, routes, validation
-│           ├── orders/      # Compra (estoque atômico), listagem (admin) e "meus ingressos": model, controller, routes
-│           ├── users/       # Cadastro e login de clientes: model, controller, routes, password
-│           ├── auth/        # Login do administrador
-│           └── system/      # /health (ALB)
-├── frontend/
-│   ├── index.html           # Vitrine, login e checkout
-│   ├── meus-ingressos.html / .js # Tela "Meus ingressos": pedidos do usuário logado
-│   ├── admin.html / admin.js # Painel admin: CRUD e consulta de pedidos
-│   ├── app.js               # Integração assíncrona da vitrine/checkout
-│   └── styles.css           # Estilização moderna e responsiva
-├── infra/
-│   ├── main.tf              # Provisionamento completo em Terraform (ALB, ASG, RDS, S3, SNS/SQS + DLQ)
-│   ├── variables.tf         # Declaração de variáveis
-│   ├── outputs.tf           # Saídas da infraestrutura (URL do ALB, endpoints dos bancos)
-│   ├── user_data.sh.tpl     # Script de bootstrap automatizado para a EC2
-│   ├── terraform.tfvars.example # Exemplo de configuração
-│   └── README.md            # Documentação da infraestrutura e roteiro de gravação do vídeo
-├── docker-compose.yml       # Ambiente local com PostgreSQL para testes
-└── README.md                # Este documento
-```
+| Diretório | Conteúdo |
+| --- | --- |
+| [`frontend/`](frontend/) | Vitrine, checkout, área **Meus ingressos** e painel administrativo em HTML, CSS e JavaScript. |
+| [`backend/`](backend/) | API em Node.js 22 e Express, autenticação JWT, acesso ao PostgreSQL com `pg`, manipulação de imagens com Sharp e emissão de ingressos com PDFKit e `qrcode`. Inclui o worker, a função Lambda e os testes. |
+| [`infra/`](infra/) | Configuração Terraform, script de inicialização da EC2 e empacotamento da função Lambda. |
 
-### Padrão MVC por módulo
+## Execução local
 
-Cada recurso fica em sua pasta em `backend/src/modules/<recurso>/` com:
+Use **Node.js 22** e npm. Na raiz do repositório, instale as dependências e inicie a API em um terminal.
 
-| Camada | Arquivo | Responsabilidade |
-| :--- | :--- | :--- |
-| **Model** | `*.model.js` | Acesso a dados (RDS ou store local em dev). Sem conhecer HTTP. |
-| **Controller** | `*.controller.js` | Valida a entrada e orquestra model + S3 + fila; monta a resposta. |
-| **Routes** | `*.routes.js` | Liga URL/verbo HTTP aos controllers e aplica os middlewares (admin, usuário, upload). |
-| **View** | `frontend/` | Interface web que consome a API JSON. |
-
-Para criar um novo CRUD, crie a pasta do módulo e registre suas rotas em `src/app.js`.
-
----
-
-## 💻 Como Executar Localmente
-
-### 1. Iniciar PostgreSQL local (opcional)
-Sem `DATABASE_URL` a API usa um arquivo local (`backend/data/store.json`) — **apenas para desenvolvimento**.
-Para testar com PostgreSQL local via Docker:
-```bash
-docker compose up -d
-cd backend && cp .env.example .env   # já aponta para os containers
-export $(grep -v '^#' .env | xargs)  # ou: node --env-file=.env server.js
-```
-
-### 2. Rodar a API e o Worker
 ```bash
 cd backend
-npm install
-
-# Em um terminal, inicie a API:
+npm ci
+export ADMIN_PASSWORD=arena-local
+export JWT_SECRET=arena-dev-apenas-local
 npm start
+```
 
-# Em outro terminal, inicie o Worker desacoplado de fila:
+Em outro terminal, também a partir da raiz, inicie o worker com o mesmo segredo para processar banners, PDFs e notificações.
+
+```bash
+cd backend
+export JWT_SECRET=arena-dev-apenas-local
 npm run worker
 ```
 
-Acesse a interface no navegador em: `http://localhost:3000`
-
-### 3. Rodar os Testes Automatizados
-```bash
-cd backend
-npm test
-```
-Os testes cobrem API, estoque, reservas, PDF e processamento assíncrono. A suíte da Lambda verifica dimensões, mensagens repetidas ou atrasadas e falhas parciais de lote com chamadas S3 simuladas.
-
----
-
-## ☁️ Como Fazer o Deploy na AWS (Terraform)
-
-Para subir em um ambiente novo, publique este código em um repositório que a EC2 consiga clonar e siga o [guia de implantação e demonstração](infra/README.md). Se já houver uma implantação do Trabalho Prático 1, siga a migração descrita nesse guia.
+Por padrão, o desenvolvimento local usa `backend/data/store.json` e uma fila em arquivo. O worker redimensiona os banners localmente e registra as notificações em `backend/data/outbox/`. Para usar PostgreSQL, execute `docker compose up -d` na raiz e exporte a variável abaixo **nos dois terminais antes de iniciar os processos**. O Compose sobe o PostgreSQL 16, e a API inicializa o esquema ao iniciar.
 
 ```bash
-cd infra
-cp -n terraform.tfvars.example terraform.tfvars
-# Preencha repo_url, db_password e admin_password.
-bash build-banner-lambda.sh
-terraform init
-terraform validate
-terraform plan -out=arena.tfplan
-terraform apply arena.tfplan
+export DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/stadiumdb
 ```
 
-O Terraform imprimirá a URL pública da aplicação:
-```bash
-application_url = "http://stadium-tickets-alb-XXXXX.us-east-1.elb.amazonaws.com"
-```
+| Endereço local | Função |
+| --- | --- |
+| `http://localhost:3000/` | Vitrine e checkout. O checkout exige cadastro ou login. |
+| `http://localhost:3000/meus-ingressos.html` | Pedidos e PDFs do torcedor autenticado. |
+| `http://localhost:3000/admin.html` | Painel administrativo. Use a senha definida em `ADMIN_PASSWORD`. |
+| `http://localhost:3000/health` | Resposta de saúde da API, usada pelo balanceador na AWS. |
 
-> **AWS Academy:** autentique o Terraform com as credenciais do laboratório. A EC2 usa o `LabInstanceProfile` por padrão. Verifique as permissões para a role de execução da Lambda e para os endpoints da VPC. Se a conta bloquear operações do Terraform sobre o bucket, consulte as alternativas no [guia de implantação](infra/README.md). Aguarde um destino saudável no ALB após o provisionamento.
+Para rodar os testes da API, do worker e da função de banners, execute `npm test` em `backend/`.
 
-### Atualizar a aplicação depois de uma mudança no código
+## Implantação na AWS
 
-As instâncias baixam o código do GitHub ao nascer. Depois de `git push origin main`, troque a instância para ela pegar a versão nova (o `start-instance-refresh` é bloqueado no AWS Academy):
+Use Terraform 1.5 ou superior, AWS CLI autenticada, Node.js 22, npm, `zip` e uma VPC padrão com sub-redes em pelo menos duas zonas de disponibilidade. A EC2 precisa conseguir clonar o repositório indicado em `repo_url`.
 
-```bash
-aws autoscaling terminate-instance-in-auto-scaling-group --no-should-decrement-desired-capacity \
-  --instance-id $(aws autoscaling describe-auto-scaling-groups --query 'AutoScalingGroups[0].Instances[0].InstanceId' --output text)
-```
+1. Em `infra/`, copie `terraform.tfvars.example` para `terraform.tfvars` e configure `repo_url`, `db_password` e `admin_password`.
+2. Ainda em `infra/`, empacote a Lambda e revise o plano antes de aplicar.
 
-Mudanças em `infra/` (ou em variáveis como senhas) exigem `terraform apply` antes da troca.
+   ```bash
+   bash build-banner-lambda.sh
+   terraform init
+   terraform validate
+   terraform plan -out=arena.tfplan
+   terraform apply arena.tfplan
+   terraform output -raw application_url
+   ```
 
----
+3. Aguarde um destino saudável no balanceador e abra o endereço retornado. Use os mesmos caminhos da execução local com a URL do balanceador.
 
-## 🔗 Como acessar (depois do deploy)
+O guia de infraestrutura detalha as permissões e alternativas para o AWS Academy, a migração de uma implantação anterior e a remoção dos recursos ao término da demonstração. [Guia de implantação](infra/README.md)
 
-Use a `application_url` do `terraform output` (sempre `http://`, sem certificado):
+## Parte 3 — Apresentação e demonstração
 
-| Página | Endereço | Acesso |
-| :--- | :--- | :--- |
-| Loja (vitrine, mapa de setores, checkout) | `http://<ALB>/` | Público; comprar exige cadastro/login |
-| Meus ingressos (pedidos e PDFs) | `http://<ALB>/meus-ingressos.html` | Torcedor logado |
-| Painel administrativo | `http://<ALB>/admin.html` | Senha `admin_password` do `terraform.tfvars`. **Não há link na loja**: o acesso é só pelo endereço |
-| Status dos serviços | `http://<ALB>/health` | Público (usado pelo health check do ALB) |
-| Dashboard do CloudWatch | `terraform output cloudwatch_dashboard_url` | Console da AWS (ver abaixo) |
+Os slides devem apresentar a aplicação e o público-alvo, as tecnologias e bibliotecas, a arquitetura e o uso da nuvem e as lições aprendidas. Para a demonstração, use uma implantação da aplicação na AWS.
 
-**Dashboard e console da AWS:** os links do console exigem estar logado na conta. No AWS Academy, abra o console pelo botão **AWS** do Learner Lab (com a sessão ativa) e só então abra o link do dashboard, ou navegue por *CloudWatch → Dashboards → stadium-tickets-elasticidade*.
+1. **EC2 e balanceador.** Abra a loja pelo endereço de `terraform output -raw application_url` e mostre a instância saudável no grupo de destino do ALB.
+2. **S3 e Lambda.** Em `/admin.html`, cadastre um jogo futuro com banner JPG ou PNG. Mostre o original em `banners/raw/`, a miniatura em `banners/processed/` e a execução associada ao ID do jogo no grupo de logs de `terraform output -raw banner_lambda_log_group`.
+3. **RDS.** Em um cliente autorizado na VPC, consulte a linha do jogo na tabela `events` e mostre os campos `processing_status` e `thumbnail_url`. Confira a miniatura na vitrine.
+4. **Fluxo do torcedor.** Entre com uma conta de teste, escolha um setor, confirme a reserva e baixe o PDF em **Meus ingressos**. Mostre a geração em segundo plano e o arquivo no prefixo privado `tickets/`.
 
-**E-mails de confirmação de compra:** o SES é bloqueado no AWS Academy, então os e-mails saem pelo **Amazon SNS**. Ao se cadastrar, o torcedor recebe um e-mail **"AWS Notification - Subscription Confirmation"** e precisa clicar em **Confirm subscription** uma única vez (veja também o spam). A partir daí, cada compra chega por e-mail com o link do PDF do ingresso. Contas antigas podem ativar em *Meus ingressos → Ativar e-mails*.
-
-**Senha do admin:** troque o valor de exemplo de `admin_password` no `terraform.tfvars` antes de publicar (ele é público no `terraform.tfvars.example`), rode `terraform apply` e troque a instância.
-
-**Ao terminar:** `terraform destroy` (e, se o bucket foi criado pelo CLI, `aws s3 rb s3://<bucket> --force`). RDS e ALB podem gerar cobranças enquanto estiverem ativos.
-
-
----
+[Passo a passo da demonstração na AWS](infra/README.md#demonstração-do-projeto-final)
