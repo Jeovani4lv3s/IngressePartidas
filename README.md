@@ -1,6 +1,6 @@
-# Loja Arena Castelão
+# Loja IngressePartidas
 
-Projeto final da disciplina **Desenvolvimento de Aplicações Distribuídas (UFC)**, na **Opção 1** do enunciado. A Loja Arena Castelão é uma aplicação web para divulgar partidas de futebol cearense e demonstrar a reserva e a emissão de ingressos digitais. O projeto usa a AWS para executar a aplicação, persistir dados e processar tarefas em segundo plano.
+Projeto final da disciplina **Desenvolvimento de Aplicações Distribuídas (UFC)**, na **Opção 1** do enunciado. A Loja IngressePartidas é uma aplicação web para divulgar partidas de futebol cearense e demonstrar a reserva e a emissão de ingressos digitais. O projeto usa a AWS para executar a aplicação, persistir dados e processar tarefas em segundo plano.
 
 ## Parte 1 — Descrição da aplicação
 
