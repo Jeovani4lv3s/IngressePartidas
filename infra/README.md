@@ -1,4 +1,4 @@
-# Infraestrutura em Nuvem AWS - Loja de Ingressos (UFC)
+# Infraestrutura em Nuvem AWS - Plataforma IngressePartidas
 
 Infraestrutura com **Terraform** para o **projeto final (Opção 1)** de Desenvolvimento de Software para Nuvem (UFC), baseada no Trabalho Prático 1.
 
