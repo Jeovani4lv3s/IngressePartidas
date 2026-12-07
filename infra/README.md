@@ -1,10 +1,10 @@
 # Infraestrutura em Nuvem AWS - Plataforma IngressePartidas
 
-Infraestrutura com **Terraform** para o **projeto final (Opção 1)** de Desenvolvimento de Software para Nuvem (UFC), baseada no Trabalho Prático 1.
+Infraestrutura com **Terraform** para o **projeto final (Opção 1)**.
 
 ---
 
-## 🏗️ Arquitetura Provisionada
+## Arquitetura Provisionada
 
 ```mermaid
 flowchart TD
@@ -18,7 +18,7 @@ flowchart TD
     ALB -->|Encaminha tráfego HTTP| EC2_1
     ALB -.->|Distribui tráfego| EC2_2
     
-    CW["📈 Amazon CloudWatch\nAlarme CPU > 70% (1 min) -> +1\nAlarme CPU < 25% (1 min) -> -1"] -.->|Aciona Políticas| ASG_EC2
+    CW["Amazon CloudWatch\nAlarme CPU > 70% (1 min) -> +1\nAlarme CPU < 25% (1 min) -> -1"] -.->|Aciona Políticas| ASG_EC2
 
     subgraph AWS_SERVICES ["Serviços AWS de Apoio (Parte 1)"]
         RDS[("🐘 Amazon RDS\nPostgreSQL\n(Eventos e Compras)")]
@@ -39,7 +39,7 @@ flowchart TD
 
 ---
 
-## 📋 Atendimento aos Requisitos da Especificação
+## Atendimento aos Requisitos da Especificação
 
 ### Serviços AWS usados na aplicação
 1. **EC2:** Aplicação Web e API executando em instâncias EC2 (`t3.micro`), inicializadas com script `user_data` que sobe a API Express e o Worker via `systemd`.
@@ -61,7 +61,7 @@ flowchart TD
 
 ---
 
-## 🚀 Como Fazer o Deploy com Terraform
+## Como Fazer o Deploy com Terraform
 
 ### 1. Pré-requisitos
 * Terraform instalado (>= 1.5.0)
