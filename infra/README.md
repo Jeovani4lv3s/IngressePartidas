@@ -1,6 +1,6 @@
-# Infraestrutura em Nuvem AWS - Plataforma IngressePartidas
+# Infraestrutura em Nuvem AWS - Plataforma de Ingressos
 
-Infraestrutura com **Terraform** para o **projeto final (Opção 1)**.
+Infraestrutura com **Terraform** para o **projeto final .
 
 ---
 
@@ -61,7 +61,7 @@ flowchart TD
 
 ---
 
-## Como Fazer o Deploy com Terraform
+##  Como Fazer o Deploy com Terraform
 
 ### 1. Pré-requisitos
 * Terraform instalado (>= 1.5.0)
@@ -143,7 +143,7 @@ Abra o dashboard indicado por `terraform output -raw cloudwatch_dashboard_url` p
 
 ---
 
-## 🧹 Como Destruir os Recursos para Evitar Custos
+## Como Destruir os Recursos para Evitar Custos
 Após testar e gravar o vídeo, destrua todos os recursos criados:
 ```bash
 terraform destroy -auto-approve

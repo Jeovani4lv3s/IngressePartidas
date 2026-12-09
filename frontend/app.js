@@ -1,4 +1,4 @@
-// Loja de Ingressos - Fluxo com autenticação e validação de login na compra
+// Plataforma IngressePartidas: Fluxo com autenticação e validação de login na compra
 const API = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
 const MAX_PER_ORDER = 6;
 const USER_KEY = 'ticket_user';
@@ -116,7 +116,7 @@ async function loadEvents() {
   renderGames();
 }
 
-/* ---------- Navegação entre etapas (1 a 4) ---------- */
+/* Navegação entre etapas (1 a 4) */
 function showStep(n) {
   document.querySelectorAll('.step').forEach((el) => el.classList.add('hidden'));
   const targetStep = $(`step-${n}`);
@@ -143,14 +143,14 @@ document.querySelectorAll('[data-back]').forEach((btn) =>
   btn.addEventListener('click', () => showStep(Number(btn.dataset.back)))
 );
 
-/* ---------- Badges de estoque ---------- */
+/* Badges de estoque */
 function stockBadge(ev) {
   if (ev.available <= 0) return '<span class="stock out">Esgotado</span>';
   if (ev.available < 30) return `<span class="stock low">Últimos ${ev.available}</span>`;
   return `<span class="stock ok">${ev.available} disponíveis</span>`;
 }
 
-/* ---------- Renderização do Topbar com usuário ---------- */
+/* Renderização do Topbar com usuário */
 function renderUserNav() {
   const container = $('user-nav');
   if (!container) return;
@@ -174,7 +174,7 @@ function renderUserNav() {
   }
 }
 
-/* ---------- Modal de Autenticação ---------- */
+/* Modal de Autenticação */
 function openAuthModal(onSuccessCallback) {
   const modal = $('auth-modal');
   modal.classList.remove('hidden');
@@ -288,7 +288,7 @@ $('form-register').addEventListener('submit', async (e) => {
   }
 });
 
-/* ---------- Renderização dos Jogos no Menu Principal ---------- */
+/* Renderização dos Jogos no Menu Principal */
 function renderGames() {
   let list = state.events;
   if (state.filter !== 'all') {
@@ -370,7 +370,7 @@ function renderGames() {
   );
 }
 
-/* ---------- Filtros de Estádio ---------- */
+/* Filtros de Estádio */
 const stadiumFilters = document.querySelectorAll('#stadium-filters .filter-chip');
 
 function selectStadiumFilter(filter) {
@@ -392,7 +392,7 @@ $('clear-stadium-filter').addEventListener('click', () => {
 });
 $('retry-games').addEventListener('click', loadEvents);
 
-/* ---------- Chamadas autenticadas ---------- */
+/* Chamadas autenticadas */
 function authHeaders(json = true) {
   const h = { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY) || ''}` };
   if (json) h['Content-Type'] = 'application/json';
@@ -412,7 +412,7 @@ async function loadEventDetail(id) {
   return res.json();
 }
 
-/* ---------- Resumo do Pedido ---------- */
+/* Resumo do Pedido */
 function summaryHtml(withBuyer) {
   const ev = state.event;
   if (!ev) return '';
@@ -436,7 +436,7 @@ function summaryHtml(withBuyer) {
   `;
 }
 
-/* ---------- Etapa 2: mapa do estádio, setor e quantidade ---------- */
+/* Etapa 2: mapa do estádio, setor e quantidade */
 // Posição de cada setor no desenho do estádio (viewBox 400 x 260)
 const MAP_LAYOUT = {
   norte: { x: 92, y: 12, w: 216, h: 48, label: 'Central' },
@@ -572,7 +572,7 @@ function changeQty(delta) {
 $('qty-minus').addEventListener('click', () => changeQty(-1));
 $('qty-plus').addEventListener('click', () => changeQty(1));
 
-/* ---------- Reserva temporária (Etapa 2 -> 3) ---------- */
+/* Reserva temporária (Etapa 2 -> 3) */
 let timerHandle = null;
 
 function stopTimer() {
@@ -665,7 +665,7 @@ $('back-to-sectors').addEventListener('click', async () => {
   showStep(2);
 });
 
-/* ---------- Etapa 3: Revisão do Pedido ---------- */
+/* Etapa 3: Revisão do Pedido */
 function renderStep3() {
   const userInfoBox = $('logged-user-info');
   if (userInfoBox && state.user) {
@@ -683,7 +683,7 @@ function renderStep3() {
   $('step3-error').classList.add('hidden');
 }
 
-/* ---------- Confirmar Compra (Etapa 3 -> 4) ---------- */
+/* Confirmar Compra (Etapa 3 -> 4) */
 $('confirm-order').addEventListener('click', async () => {
   if (!state.reservation) return;
   const btn = $('confirm-order');
@@ -799,7 +799,7 @@ $('download-pdf').addEventListener('click', (e) => {
   if (state.order) downloadTicket(state.order.id, e.currentTarget);
 });
 
-/* ---------- Novo Pedido / Voltar ao Início ---------- */
+/* Novo Pedido / Voltar ao Início */
 $('new-purchase').addEventListener('click', () => {
   state.event = null;
   state.sector = null;
@@ -810,8 +810,8 @@ $('new-purchase').addEventListener('click', () => {
   showStep(1);
 });
 
-/* ---------- Redirecionamento vindo de outras telas (ex.: "Meus ingressos") ---------- */
-// Só aceita caminhos internos (começando com uma única "/"), para não virar redirecionamento aberto.
+/* Redirecionamento vindo de outras telas (ex.: "Meus ingressos") */
+// Só aceita caminhos internos (começando com uma única "/"), para não virar redirecionamento aberto
 function safeNextPath() {
   const next = new URLSearchParams(window.location.search).get('next');
   return next && /^\/(?!\/)/.test(next) ? next : null;
@@ -828,7 +828,7 @@ function handleLoginRedirect() {
   openAuthModal(next ? () => window.location.replace(next) : undefined);
 }
 
-/* ---------- Inicialização ---------- */
+/* Inicialização do sistema */
 (async function init() {
   loadSavedUser();
   renderUserNav();

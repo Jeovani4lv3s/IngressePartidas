@@ -1,10 +1,10 @@
-# Loja IngressePartidas
+# Plataforma IngressePartidas
 
-Projeto final da disciplina **Desenvolvimento de Aplicações Distribuídas (UFC)**, na **Opção 1** do enunciado. A Loja IngressePartidas é uma aplicação web para divulgar partidas de futebol cearense e demonstrar a reserva e a emissão de ingressos digitais. O projeto usa a AWS para executar a aplicação, persistir dados e processar tarefas em segundo plano.
+Projeto final da disciplina **Desenvolvimento de Aplicações Distribuídas (UFC)**. A Plataforma IngressePartidas é uma aplicação web para divulgar partidas de futebol cearense e demonstrar a reserva e a emissão de ingressos digitais. O projeto usa a AWS para executar a aplicação, persistir dados e processar tarefas em segundo plano.
 
 ## Parte 1 — Descrição da aplicação
 
-A loja atende **torcedores** que querem consultar partidas e reservar ingressos e **administradores** que gerenciam jogos, setores e pedidos. A vitrine permite filtrar partidas por estádio, consultar preços e disponibilidade e escolher um setor no mapa interativo.
+A Plataforma atende **torcedores** que querem consultar partidas e reservar ingressos e **administradores** que gerenciam jogos, setores e pedidos. A vitrine permite filtrar partidas por estádio, consultar preços e disponibilidade e escolher um setor no mapa interativo.
 
 - **Reserva e confirmação.** Após entrar na conta, o torcedor escolhe a quantidade de ingressos e tem dez minutos, por padrão, para confirmar o pedido. O estoque é reservado na hora e volta a ficar disponível em caso de cancelamento ou expiração. A compra é demonstrativa, sem cobrança.
 - **Emissão de ingressos.** A confirmação dispara a geração de um PDF com QR code assinado. O titular acompanha o pedido e baixa o arquivo em **Meus ingressos**. Na AWS, o e-mail com o link do ingresso é enviado pelo SNS após o cliente confirmar a assinatura de e-mail.
