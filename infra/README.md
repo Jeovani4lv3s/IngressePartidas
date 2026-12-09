@@ -18,7 +18,7 @@ flowchart TD
     ALB -->|Encaminha tráfego HTTP| EC2_1
     ALB -.->|Distribui tráfego| EC2_2
     
-    CW["📈 Amazon CloudWatch\nAlarme CPU > 70% (1 min) -> +1\nAlarme CPU < 25% (1 min) -> -1"] -.->|Aciona Políticas| ASG_EC2
+    CW["Amazon CloudWatch\nAlarme CPU > 70% (1 min) -> +1\nAlarme CPU < 25% (1 min) -> -1"] -.->|Aciona Políticas| ASG_EC2
 
     subgraph AWS_SERVICES ["Serviços AWS de Apoio (Parte 1)"]
         RDS[("🐘 Amazon RDS\nPostgreSQL\n(Eventos e Compras)")]
