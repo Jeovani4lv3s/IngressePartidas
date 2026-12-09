@@ -1,5 +1,5 @@
--- Esquema Relacional (Amazon RDS PostgreSQL) para Loja de Ingressos.
--- Fonte única: também é executado pelo server.js na inicialização (idempotente).
+-- Esquema Relacional (Amazon RDS PostgreSQL) para Loja de Ingressos
+-- Fonte única: também é executado pelo server.js na inicialização (idempotente)
 
 CREATE TABLE IF NOT EXISTS events (
     id VARCHAR(100) PRIMARY KEY,

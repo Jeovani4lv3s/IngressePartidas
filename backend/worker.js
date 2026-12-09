@@ -46,7 +46,7 @@ async function runTask(label, receiveCount, fn, onGiveUp) {
   }
 }
 
-// ---------- 1. Banner do jogo ----------
+// Banner do jogo
 async function processMessage(task, { receiveCount = 1 } = {}) {
   console.log(`[Worker] Banner do evento ${task.eventId} (tentativa ${receiveCount})`);
   return runTask(
@@ -57,7 +57,7 @@ async function processMessage(task, { receiveCount = 1 } = {}) {
   );
 }
 
-// ---------- 2. PDF do ingresso (assinante 1 do PEDIDO_CONFIRMADO) ----------
+// PDF do ingresso (assinante 1 do PEDIDO_CONFIRMADO)
 async function processTicket(task, { receiveCount = 1 } = {}) {
   const { order, event } = task;
   console.log(`[Worker] PDF do ingresso ${order?.id} (tentativa ${receiveCount})`);
@@ -98,7 +98,7 @@ function confirmationEmail(order, event) {
   };
 }
 
-// ---------- 3. E-mail ao cliente (assinante 2 do PEDIDO_CONFIRMADO) ----------
+// E-mail ao cliente (assinante 2 do PEDIDO_CONFIRMADO)
 async function processNotification(task, { receiveCount = 1 } = {}) {
   const { order, event } = task;
   console.log(`[Worker] E-mail do pedido ${order?.id} (tentativa ${receiveCount})`);
